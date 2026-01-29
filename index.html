@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Agenda do Salão</title>
+<style>
+body{font-family:Arial;background:#fdeef3;margin:0;padding:20px}
+.box{background:#fff;padding:20px;border-radius:10px;max-width:800px;margin:auto;box-shadow:0 0 10px #ccc}
+h2{text-align:center;color:#c2185b}
+input,select,button{width:100%;padding:8px;margin:5px 0}
+button{background:#c2185b;color:#fff;border:none;border-radius:5px}
+button:hover{opacity:.9}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ccc;padding:6px;text-align:center}
+.delete{background:#e74c3c}
+.whats{background:#25d366}
+</style>
+</head>
+
+<body>
+
+<!-- CLIENTE -->
+<div id="paginaCliente" class="box">
+<h2>Agendamento do Salão</h2>
+
+<form id="formCliente">
+<input id="cliente" placeholder="Nome do cliente" required>
+<input id="telefone" placeholder="WhatsApp" required>
+<input id="servico" placeholder="Serviço" required>
+<input type="date" id="data" required>
+<input type="time" id="hora" required>
+
+<select id="profissional" required>
+<option value="">Escolha o profissional</option>
+<option>Marisa Alves</option>
+<option>Priscila Aquino</option>
+<option>Rosana Nunes</option>
+</select>
+
+<button>Agendar</button>
+</form>
+
+<button onclick="abrirLogin()">Área dos donos</button>
+</div>
+
+<!-- LOGIN -->
+<div id="loginAdmin" class="box hidden">
+<h2>Login Donos</h2>
+<select id="dona">
+<option value="">Quem está entrando?</option>
+<option value="Marisa Alves">Marisa Alves</option>
+<option value="Priscila Aquino">Priscila Aquino</option>
+<option value="Rosana Nunes">Rosana Nunes</option>
+</select>
+<input type="password" id="senhaAdmin" placeholder="Senha">
+<button onclick="login()">Entrar</button>
+<button onclick="voltarCliente()">Voltar</button>
+</div>
+
+<!-- ADMIN -->
+<div id="paginaAdmin" class="box hidden">
+<h2 id="tituloAdmin"></h2>
+
+<table>
+<thead>
+<tr>
+<th>Cliente</th>
+<th>Telefone</th>
+<th>Serviço</th>
+<th>Data</th>
+<th>Hora</th>
+<th>Ações</th>
+</tr>
+</thead>
+<tbody id="lista"></tbody>
+</table>
+
+<button onclick="logout()">Sair</button>
+</div>
+
+<script>
+const senhas={
+"Marisa Alves":"marisa123",
+"Priscila Aquino":"priscila123",
+"Rosana Nunes":"rosana123"
+};
+
+let profissionalLogado="";
+let agendamentos=JSON.parse(localStorage.getItem("agendamentos"))||[];
+const lista=document.getElementById("lista");
+
+/* CLIENTE */
+formCliente.onsubmit=e=>{
+e.preventDefault();
+
+const existe=agendamentos.find(a=>
+a.profissional===profissional.value &&
+a.data===data.value &&
+a.hora===hora.value
+);
+
+if(existe){
+alert("Horário já ocupado para esse profissional.");
+return;
+}
+
+agendamentos.push({
+cliente:cliente.value,
+telefone:telefone.value,
+servico:servico.value,
+data:data.value,
+hora:hora.value,
+profissional:profissional.value
+});
+
+localStorage.setItem("agendamentos",JSON.stringify(agendamentos));
+alert("Agendamento realizado!");
+formCliente.reset();
+};
+
+/* LOGIN */
+function abrirLogin(){
+paginaCliente.classList.add("hidden");
+loginAdmin.classList.remove("hidden");
+}
+function voltarCliente(){
+loginAdmin.classList.add("hidden");
+paginaCliente.classList.remove("hidden");
+}
+function login(){
+if(senhas[dona.value]===senhaAdmin.value){
+profissionalLogado=dona.value;
+loginAdmin.classList.add("hidden");
+paginaAdmin.classList.remove("hidden");
+tituloAdmin.innerText="Agenda de "+profissionalLogado;
+renderizar();
+}else alert("Senha incorreta");
+}
+function logout(){
+paginaAdmin.classList.add("hidden");
+paginaCliente.classList.remove("hidden");
+}
+
+/* ADMIN */
+function renderizar(){
+lista.innerHTML="";
+agendamentos.forEach((a,i)=>{
+if(a.profissional!==profissionalLogado) return;
+
+lista.innerHTML+=`
+<tr>
+<td><input value="${a.cliente}" onchange="edit(${i},'cliente',this.value)"></td>
+<td>
+${a.telefone}
+<br>
+<button class="whats" onclick="whats('${a.telefone}')">WhatsApp</button>
+</td>
+<td><input value="${a.servico}" onchange="edit(${i},'servico',this.value)"></td>
+<td><input type="date" value="${a.data}" onchange="edit(${i},'data',this.value)"></td>
+<td><input type="time" value="${a.hora}" onchange="edit(${i},'hora',this.value)"></td>
+<td><button class="delete" onclick="remover(${i})">Excluir</button></td>
+</tr>`;
+});
+}
+
+function edit(i,c,v){
+agendamentos[i][c]=v;
+localStorage.setItem("agendamentos",JSON.stringify(agendamentos));
+}
+
+function remover(i){
+if(confirm("Excluir agendamento?")){
+agendamentos.splice(i,1);
+localStorage.setItem("agendamentos",JSON.stringify(agendamentos));
+renderizar();
+}
+}
+
+function whats(tel){
+window.open("https://wa.me/55"+tel.replace(/\D/g,""));
+}
+</script>
+
+</body>
+</html>
